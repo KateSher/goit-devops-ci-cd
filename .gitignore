@@ -1,0 +1,11 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+backend.tf.disabled
+crash.log
+crash.*.log
+.env
+*:Zone.Identifier
