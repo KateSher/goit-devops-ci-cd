@@ -5,18 +5,18 @@ Terraform створює кластер Amazon EKS і встановлює в н
 ## Схема CI/CD
 
 ```mermaid
-flowchart LR
-  dev["Розробник"] -->|"git push"| app[("goit-devops-ci-cd<br/>гілка lesson-8-9")]
-  subgraph eks["Amazon EKS"]
-    jenkins["Jenkins"] --> agent["Агент: Kaniko + Git"]
-    argo["Argo CD"] -->|"синхронізація"| django["Django + PostgreSQL"]
-  end
-  app -->|"перевірка кожні 2 хв"| jenkins
-  agent -->|"образ v1.0.N"| ecr[("Amazon ECR")]
-  agent -->|"новий тег у values.yaml"| gitops[("goit-devops-gitops<br/>гілка main")]
-  gitops -->|"перевірка щохвилини"| argo
-  ecr -->|"завантаження образу"| django
+flowchart TB
+  dev["Розробник"] -->|"1. git push"| app[("goit-devops-ci-cd<br/>гілка lesson-8-9")]
+  app -->|"2. перевірка кожні 2 хв"| jenkins["Jenkins<br/>(EKS)"]
+  jenkins -->|"3. запуск поду"| agent["Агент: Kaniko + Git<br/>(EKS)"]
+  agent -->|"4. образ v1.0.N"| ecr[("Amazon ECR")]
+  agent -->|"5. новий тег у values.yaml"| gitops[("goit-devops-gitops<br/>гілка main")]
+  gitops -->|"6. перевірка щохвилини"| argo["Argo CD<br/>(EKS)"]
+  argo -->|"7. синхронізація"| django["Django + PostgreSQL<br/>(EKS)"]
+  ecr -->|"8. завантаження образу"| django
   user["Користувач"] -->|"HTTP"| lb["Load Balancer"] --> django
+  classDef eks fill:#fff3cd,stroke:#b58900,color:#222
+  class jenkins,agent,argo,django eks
 ```
 
 | Репозиторій | Гілка | Вміст | Хто змінює |
@@ -84,16 +84,23 @@ flowchart LR
 │       ├── settings.py
 │       ├── urls.py
 │       └── wsgi.py
-└── charts/
-    └── django-app/
-        ├── Chart.yaml
-        ├── values.yaml
-        └── templates/
-            ├── deployment.yaml
-            ├── service.yaml
-            ├── configmap.yaml
-            ├── hpa.yaml
-            └── postgresql.yaml
+├── charts/
+│   └── django-app/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
+│           ├── deployment.yaml
+│           ├── service.yaml
+│           ├── configmap.yaml
+│           ├── hpa.yaml
+│           └── postgresql.yaml
+└── screenshots/
+    ├── cluster.png
+    ├── jenkins.png
+    ├── gitops.png
+    ├── argocd.png
+    ├── app-v1.0.1.png
+    └── app-v1.0.2.png
 ```
 
 Файли стану Terraform, облікові дані AWS, токен GitHub та паролі до репозиторію не входять.
@@ -238,3 +245,39 @@ mv backend.tf.disabled backend.tf
 ```
 
 Для повторного запуску почніть із бекенду (крок 2).
+
+## Результати виконання
+
+| Перевірка | Результат |
+|---|---|
+| Terraform | Створено 47 ресурсів: 5 для бекенду стану та 42 для інфраструктури, Jenkins і Argo CD |
+| Jenkins | Встановлено через Helm, под `jenkins-0` працює. Pipeline `django-ci-cd` створено автоматично, збірки `#1` і `#2` успішні |
+| ECR | Образи з тегами `v1.0.1` та `v1.0.2` |
+| GitOps-репозиторій | Jenkins оновив тег двома [комітами в `main`](https://github.com/KateSher/goit-devops-gitops/commits/main) |
+| Argo CD | Застосунок `django-app` має статуси `Synced` та `Healthy`, автосинхронізацію ввімкнено |
+| Повний цикл | Від коміту зі зміною тексту сторінки до синхронізації нової версії минуло менше ніж 3 хвилини, без ручних дій |
+| Видалення | `terraform destroy` видалив усі 47 ресурсів, балансувальників і вільних дисків не залишилося |
+
+### Кластер, Jenkins та Argo CD
+
+![Вузли EKS, поди Jenkins, Argo CD та Django](screenshots/cluster.png)
+
+### Pipeline у Jenkins
+
+Збірка `#2`: Kaniko збирає образ і завантажує його в ECR, потім Git-контейнер оновлює тег у GitOps-репозиторії.
+
+![Кроки збірки 2 у Jenkins](screenshots/jenkins.png)
+
+### Образи в ECR, коміти Jenkins і стан застосунку
+
+![Теги в ECR, коміти в GitOps-репозиторії, поди, сервіси та HPA](screenshots/gitops.png)
+
+### Синхронізація в Argo CD
+
+![Схема ресурсів django-app зі статусами Healthy та Synced](screenshots/argocd.png)
+
+### Застосунок до та після зміни коду
+
+![Версія v1.0.1 у браузері](screenshots/app-v1.0.1.png)
+
+![Версія v1.0.2 у браузері](screenshots/app-v1.0.2.png)
