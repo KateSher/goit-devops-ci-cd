@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  POSTGRES_HOST: {{ default (printf "%s-db" .Release.Name) .Values.config.POSTGRES_HOST | quote }}
+  {{- range $key, $value := omit .Values.config "POSTGRES_HOST" }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}

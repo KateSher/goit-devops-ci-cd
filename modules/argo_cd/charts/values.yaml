@@ -1,0 +1,23 @@
+# Ці три значення передає Terraform.
+gitopsRepoURL: ""
+imageRepository: ""
+appNamespace: ""
+
+applications:
+  - name: django-app
+    project: default
+    source:
+      path: charts/django-app
+      targetRevision: main
+      valueFiles:
+        - values.yaml
+    destination:
+      server: https://kubernetes.default.svc
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+
+# Репозиторій публічний, тому логін і пароль не потрібні.
+repositories:
+  - name: gitops
