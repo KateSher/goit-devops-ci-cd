@@ -11,7 +11,7 @@ def home(request):
         cursor.execute("SELECT 1")
     version = os.getenv("APP_VERSION", "dev")
     return HttpResponse(
-        f"Django is running on Kubernetes. PostgreSQL is connected. Version: {version}"
+        f"Django is deployed with Jenkins and Argo CD. PostgreSQL is connected. Version: {version}"
     )
 
 
