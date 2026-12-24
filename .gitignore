@@ -1,0 +1,17 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+backend.tf.disabled
+crash.log
+crash.*.log
+.env
+*:Zone.Identifier
+
+__pycache__/
+*.py[cod]
+.kube/
+*.secret.yaml
+*.secret.yml

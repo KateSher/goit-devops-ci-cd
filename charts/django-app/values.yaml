@@ -1,0 +1,50 @@
+replicaCount: 2
+
+image:
+  repository: "" # URL ECR передає Argo CD (параметр image.repository в Application).
+  # Тег оновлює Jenkins після кожної збірки.
+  tag: v1.0.0
+  pullPolicy: IfNotPresent
+
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8000
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+
+config:
+  DJANGO_DEBUG: "false"
+  # Крапка на початку дозволяє будь-яке DNS-ім'я балансувальника в регіоні.
+  DJANGO_ALLOWED_HOSTS: "localhost 127.0.0.1 django-app .eu-north-1.elb.amazonaws.com"
+  POSTGRES_HOST: "" # За замовчуванням — Service PostgreSQL цього релізу.
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "django_db"
+  POSTGRES_USER: "django_user"
+
+# Secret з ключами DJANGO_SECRET_KEY і POSTGRES_PASSWORD створює Terraform.
+existingSecret: django-app-secret
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+postgresql:
+  image: postgres:16
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
