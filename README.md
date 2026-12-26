@@ -141,21 +141,33 @@ flowchart TB
 │           ├── hpa.yaml
 │           ├── migrate-job.yaml
 │           └── service.yaml
-└── Django/
-    ├── app/
-    │   ├── config/
-    │   │   ├── __init__.py
-    │   │   ├── asgi.py
-    │   │   ├── settings.py
-    │   │   ├── urls.py
-    │   │   └── wsgi.py
-    │   ├── manage.py
-    │   └── requirements.txt
-    ├── .env.example
-    ├── .dockerignore
-    ├── Dockerfile
-    ├── Jenkinsfile
-    └── docker-compose.yaml
+├── Django/
+│   ├── app/
+│   │   ├── config/
+│   │   │   ├── __init__.py
+│   │   │   ├── asgi.py
+│   │   │   ├── settings.py
+│   │   │   ├── urls.py
+│   │   │   └── wsgi.py
+│   │   ├── manage.py
+│   │   └── requirements.txt
+│   ├── .env.example
+│   ├── .dockerignore
+│   ├── Dockerfile
+│   ├── Jenkinsfile
+│   └── docker-compose.yaml
+└── screenshots/
+    ├── app.png
+    ├── argocd-app.png
+    ├── argocd.png
+    ├── grafana.png
+    ├── hpa.png
+    ├── jenkins.png
+    ├── monitoring.png
+    ├── pipeline.png
+    ├── prometheus.png
+    ├── security.png
+    └── update.png
 ```
 
 ## Передумови
@@ -303,3 +315,61 @@ mv backend.tf.disabled backend.tf
 ```
 
 Для повторного розгортання почніть із бекенду (крок 2).
+
+## Результати
+
+| Перевірка | Результат |
+|---|---|
+| Розгортання | Terraform створив 56 ресурсів. Повторний план показує `No changes` |
+| Застосунок | Argo CD має стан `Synced` і `Healthy`, Django працює з Amazon RDS |
+| CI/CD | Після коміту сторінка оновилася приблизно за 3 хвилини без перерви в роботі |
+| Моніторинг | Prometheus збирає метрики з 13 джерел, дашборд Grafana показує дані за всіма панелями |
+| Автомасштабування | Під навантаженням HPA збільшив кількість подів Django з 2 до 3, і CPU залишився в межах порога 70% |
+| Безпека | База не має публічної адреси, диск зашифровано, доступ дозволено лише від Security Group кластера |
+| Видалення | `terraform destroy` видалив усі ресурси |
+
+### Застосунок
+
+![Вузли, стан Argo CD, поди Django та відповідь застосунку](screenshots/app.png)
+
+### CI/CD
+
+Pipeline в Jenkins:
+
+![Кроки збірки образу та оновлення тега](screenshots/pipeline.png)
+
+Застосунок в Argo CD:
+
+![Дерево ресурсів django-app](screenshots/argocd-app.png)
+
+Оновлення сторінки після коміту:
+
+![Версія застосунку змінюється з v1.0.1 на v1.0.2](screenshots/update.png)
+
+### Моніторинг та автомасштабування
+
+![Дашборд EKS та Django у Grafana](screenshots/grafana.png)
+
+![HPA та три поди Django під навантаженням](screenshots/hpa.png)
+
+Кількість працюючих джерел метрик у Prometheus:
+
+![Джерела метрик за групами, разом 13](screenshots/prometheus.png)
+
+### База даних та образи
+
+![Стан RDS, правило Security Group, теги образів та повторний план](screenshots/security.png)
+
+### Компоненти в кластері
+
+Namespace `jenkins`:
+
+![Ресурси Jenkins](screenshots/jenkins.png)
+
+Namespace `argocd`:
+
+![Ресурси Argo CD](screenshots/argocd.png)
+
+Namespace `monitoring`:
+
+![Ресурси Prometheus і Grafana](screenshots/monitoring.png)
