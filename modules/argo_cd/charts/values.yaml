@@ -1,0 +1,31 @@
+# Ці значення передає Terraform.
+gitopsRepoURL: ""
+gitopsBranch: ""
+appNamespace: ""
+appValues: {}
+
+applications:
+  - name: django-app
+    project: default
+    source:
+      path: charts/django-app
+      valueFiles:
+        - values.yaml
+    destination:
+      server: https://kubernetes.default.svc
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+      # Невдала синхронізація повторюється з найновішим комітом.
+      retry:
+        limit: 5
+        refresh: true
+        backoff:
+          duration: 30s
+          factor: 2
+          maxDuration: 3m
+
+# Репозиторій публічний, тому логін і пароль не потрібні.
+repositories:
+  - name: gitops

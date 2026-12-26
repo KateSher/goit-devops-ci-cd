@@ -1,0 +1,52 @@
+replicaCount: 2
+
+image:
+  repository: "" # URL ECR передає Terraform через Application.
+  # Тег записує Jenkins після кожної збірки. Поди створюються, щойно з'явиться перший тег.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8000
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+
+# Змінні середовища для ConfigMap.
+config:
+  DJANGO_DEBUG: "false"
+  DJANGO_ALLOWED_HOSTS: "localhost 127.0.0.1" # Адресу балансувальника додає Terraform.
+  POSTGRES_HOST: "" # Адресу RDS, порт, назву бази та користувача передає Terraform.
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "django"
+  POSTGRES_USER: "dbadmin"
+  POSTGRES_SSLMODE: "require"
+
+# Secret із ключами DJANGO_SECRET_KEY і POSTGRES_PASSWORD створює Terraform.
+existingSecret: django-app-secret
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]

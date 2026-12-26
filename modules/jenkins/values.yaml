@@ -1,0 +1,91 @@
+# Шаблон для templatefile() у jenkins.tf: $${...} залишається для Jenkins, решту підставляє Terraform.
+controller:
+  # Сервіс доступний лише всередині кластера, вебінтерфейс відкривається через kubectl port-forward.
+  serviceType: ClusterIP
+  servicePort: 8080
+  jenkinsUrl: http://localhost:8080
+
+  resources:
+    requests:
+      cpu: 300m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  javaOpts: "-Xms512m -Xmx1024m"
+
+  additionalPlugins:
+    - job-dsl:3759.v91c1108cc4dd
+
+  # Secret із токеном GitHub монтується в контролер.
+  additionalExistingSecrets:
+    - name: ${github_secret}
+      keyName: username
+    - name: ${github_secret}
+      keyName: token
+
+  JCasC:
+    configScripts:
+      github-credentials: |
+        credentials:
+          system:
+            domainCredentials:
+              - credentials:
+                  - usernamePassword:
+                      scope: GLOBAL
+                      id: github-token
+                      description: Запис у GitOps-репозиторій
+                      username: "$${${github_secret}-username}"
+                      password: "$${${github_secret}-token}"
+      # Змінні, доступні в кожному pipeline.
+      environment: |
+        jenkins:
+          globalNodeProperties:
+            - envVars:
+                env:
+                  - key: ECR_REPOSITORY_URL
+                    value: ${ecr_repository_url}
+                  - key: GITOPS_REPO_URL
+                    value: ${gitops_repo_url}
+                  - key: GITOPS_BRANCH
+                    value: ${gitops_branch}
+      # Jenkins сам створює pipeline і кожні дві хвилини перевіряє гілку.
+      jobs: |
+        jobs:
+          - script: |
+              pipelineJob('django-ci-cd') {
+                description('Збирає образ Django, завантажує його в ECR та оновлює тег у GitOps-репозиторії')
+                properties {
+                  pipelineTriggers {
+                    triggers {
+                      pollSCM {
+                        scmpoll_spec('H/2 * * * *')
+                      }
+                    }
+                  }
+                }
+                definition {
+                  cpsScm {
+                    scm {
+                      git {
+                        remote {
+                          url('${app_repo_url}')
+                        }
+                        branch('*/${app_repo_branch}')
+                      }
+                    }
+                    scriptPath('Django/Jenkinsfile')
+                    lightweight(true)
+                  }
+                }
+              }
+
+# ServiceAccount агентів із правом запису в ECR. Контролер цієї ролі не має.
+serviceAccountAgent:
+  create: true
+  name: ${agent_service_account}
+  annotations:
+    eks.amazonaws.com/role-arn: ${agent_role_arn}
+
+persistence:
+  size: 8Gi

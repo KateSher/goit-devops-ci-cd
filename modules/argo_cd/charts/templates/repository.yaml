@@ -1,0 +1,14 @@
+{{- range .Values.repositories }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-{{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  type: git
+  name: {{ .name }}
+  url: {{ required "Set gitopsRepoURL" $.Values.gitopsRepoURL }}
+{{- end }}

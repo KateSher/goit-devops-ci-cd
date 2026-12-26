@@ -1,0 +1,27 @@
+{{- range .Values.applications }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  # Разом із Application видаляються і створені ним ресурси, зокрема балансувальник.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .project }}
+  source:
+    repoURL: {{ required "Set gitopsRepoURL" $.Values.gitopsRepoURL }}
+    path: {{ .source.path }}
+    targetRevision: {{ required "Set gitopsBranch" $.Values.gitopsBranch }}
+    helm:
+      valueFiles:
+        {{- toYaml .source.valueFiles | nindent 8 }}
+      valuesObject:
+        {{- toYaml $.Values.appValues | nindent 8 }}
+  destination:
+    server: {{ .destination.server }}
+    namespace: {{ required "Set appNamespace" $.Values.appNamespace }}
+  syncPolicy:
+    {{- toYaml .syncPolicy | nindent 4 }}
+{{- end }}

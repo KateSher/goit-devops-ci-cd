@@ -1,0 +1,31 @@
+server:
+  global:
+    scrape_interval: 30s
+    evaluation_interval: 30s
+  retention: 7d
+  persistentVolume:
+    size: 8Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+
+# Компоненти, які в цьому проєкті не використовуються.
+alertmanager:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
