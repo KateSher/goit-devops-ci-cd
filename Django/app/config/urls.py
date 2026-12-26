@@ -11,7 +11,7 @@ def home(request):
         cursor.execute("SELECT 1")
     version = os.getenv("APP_VERSION", "dev")
     return HttpResponse(
-        f"Django runs on AWS EKS. Amazon RDS is connected. Version: {version}"
+        f"Django runs on AWS EKS and stores data in Amazon RDS. Version: {version}"
     )
 
 
